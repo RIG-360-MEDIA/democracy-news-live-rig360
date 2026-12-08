@@ -17,7 +17,7 @@ import { getStoryVideo } from '@/lib/worldwide/anchor-videos';
 // /api/revalidate) purges the HTML as well as the data, and a killed story re-renders to 404.
 // Must be a literal (Next reads it statically); keep in step with STORY_CACHE_TTL. Every cached read
 // below must use STORY_CACHE_TTL too: the page refreshes at the shortest TTL of anything it reads.
-export const revalidate = 10800;
+export const revalidate = 86400;
 export const dynamicParams = true;
 
 export function generateStaticParams(): { slug: string }[] {
