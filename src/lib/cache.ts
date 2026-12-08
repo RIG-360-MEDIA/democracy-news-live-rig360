@@ -41,5 +41,7 @@ export const READER_CACHE_TTL = ttlFromEnv();
 // Story pages (/long-read/[slug]) and their reads. The box's hourly publish revalidates the front page,
 // not stories, so this TTL alone refreshes box updates to a story; editor edits and video approvals
 // still purge at once via their tags. 30 min made every visited story re-render up to 48×/day, the
-// largest remaining origin cost after the Nov 2026 Hobby pause. Keep the page's literal in step.
-export const STORY_CACHE_TTL = 10_800;
+// largest remaining origin cost after the Nov 2026 Hobby pause; 3 h still used ~8K ISR writes/day
+// (crawlers revisiting ~5.7K story pages), on course to pass the 200K/month Hobby limit by ~10 Dec 2026.
+// 24 h: a story picks up the box's new articles within a day. Keep the page's literal in step.
+export const STORY_CACHE_TTL = 86_400;

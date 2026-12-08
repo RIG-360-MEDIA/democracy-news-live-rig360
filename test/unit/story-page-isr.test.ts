@@ -25,7 +25,7 @@ describe('/long-read/[slug] caching (E8)', () => {
   it('is ISR with the story TTL, rendered on demand (nothing prerendered at build)', async () => {
     const page = await loadPage();
     const { STORY_CACHE_TTL } = await import('@/lib/cache');
-    expect(page.revalidate).toBe(10800);
+    expect(page.revalidate).toBe(86400);
     expect(page.revalidate).toBe(STORY_CACHE_TTL);
     expect(page.dynamicParams).toBe(true);
     expect(page.generateStaticParams()).toEqual([]);
