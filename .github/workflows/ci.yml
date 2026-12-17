@@ -1,5 +1,6 @@
 # CI for democracy-news-live (DNL production program P05 S05.05).
-# Every PR and push to main: install → typecheck → unit tests (+coverage summary) → build → audit.
+# Every PR and push to main: install → typecheck → unit tests (+coverage summary) → build (against an
+# empty copy of the reader schema) → audit.
 # Branch protection requires the `ci` job to pass before merging to main (which deploys production).
 name: ci
 on:
@@ -18,14 +19,29 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       DEPLOY_TARGET: dnl
-      # build-time placeholders only — no real credentials in CI
-      ANALYTICS_DB_URL: postgresql://ci:ci@127.0.0.1:1/ci
-      RIGWIRE_DB_URL: postgresql://ci:ci@127.0.0.1:1/ci
+      # Throwaway Postgres (service below) loaded with ci/reader-schema.sql: the build pre-renders the
+      # ISR front page, which needs the reader tables to exist (they stay empty). No real credentials.
+      ANALYTICS_DB_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+      RIGWIRE_DB_URL: postgresql://ci:ci@127.0.0.1:5432/ci
       AUTH_SECRET: ci-build-secret-ci-build-secret-0000
       # schema-only Neon role (REFERENCES privilege: can see definitions, cannot read rows)
       CONTRACT_DB_URL: ${{ secrets.CONTRACT_DB_URL }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - name: Load reader schema (structure only) into the CI database
+        # Refresh after reader-DB schema changes: pg_dump --schema-only --no-owner --no-privileges
+        # --no-comments -n auth -n editorial -n rigwire -n analytics -n public (see ci/README.md)
+        run: psql "$ANALYTICS_DB_URL" -v ON_ERROR_STOP=1 -q -f ci/reader-schema.sql
       - uses: actions/setup-node@v4
         with:
           node-version: 20
