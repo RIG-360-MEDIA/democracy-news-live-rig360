@@ -9,21 +9,9 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
-import { MANUAL_TOPICS } from '@/lib/studio/topics';
+import StoryEditor, { type StoryFields } from './story-editor';
 
-
-interface FormState {
-  headline: string;
-  dek: string;
-  authors: string;
-  body: string;
-  topic: string;
-  country: string;
-  image_url: string;
-  importance: string;
-}
-
-const EMPTY: FormState = {
+const EMPTY: StoryFields = {
   headline: '',
   dek: '',
   authors: '',
@@ -31,21 +19,24 @@ const EMPTY: FormState = {
   topic: 'OTHER',
   country: '',
   image_url: '',
+  image_url_2: '',
+  image_url_3: '',
+  pull_quote: '',
   importance: '40',
 };
 
 const BACKUP_KEY = 'dnl-create-unsaved';
 
-function readBackup(): FormState | null {
+function readBackup(): StoryFields | null {
   try {
     const raw = window.localStorage.getItem(BACKUP_KEY);
-    return raw ? (JSON.parse(raw) as FormState) : null;
+    return raw ? (JSON.parse(raw) as StoryFields) : null;
   } catch {
     return null;
   }
 }
 
-function writeBackup(v: FormState | null): void {
+function writeBackup(v: StoryFields | null): void {
   try {
     if (v) window.localStorage.setItem(BACKUP_KEY, JSON.stringify(v));
     else window.localStorage.removeItem(BACKUP_KEY);
@@ -57,8 +48,9 @@ function writeBackup(v: FormState | null): void {
 export default function ManualForm() {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<StoryFields>(EMPTY);
   const [busy, setBusy] = useState<null | 'publish' | 'draft'>(null);
+  const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const restored = useRef(false);
@@ -73,7 +65,7 @@ export default function ManualForm() {
     setNote('Restored text you had not saved yet.');
   }, []);
 
-  function set<K extends keyof FormState>(key: K, value: string) {
+  function set(key: keyof StoryFields, value: string) {
     setForm((f) => {
       const next = { ...f, [key]: value };
       writeBackup(next);
@@ -89,6 +81,9 @@ export default function ManualForm() {
       topic: form.topic,
       country: form.country,
       image_url: form.image_url,
+      image_url_2: form.image_url_2,
+      image_url_3: form.image_url_3,
+      pull_quote: form.pull_quote,
       importance: Number(form.importance),
     };
   }
@@ -146,26 +141,6 @@ export default function ManualForm() {
     }
   }
 
-  const label: React.CSSProperties = {
-    fontSize: 11,
-    fontWeight: 700,
-    letterSpacing: '.03em',
-    color: '#666',
-    textTransform: 'uppercase',
-    marginBottom: 5,
-    display: 'block',
-  };
-
-  const field: React.CSSProperties = {
-    width: '100%',
-    padding: '9px 12px',
-    border: '1px solid #ddd',
-    borderRadius: 7,
-    fontSize: 13,
-    background: '#fff',
-    fontFamily: 'inherit',
-  };
-
   const secondary: React.CSSProperties = {
     fontSize: 12.5,
     fontWeight: 700,
@@ -178,77 +153,18 @@ export default function ManualForm() {
     whiteSpace: 'nowrap',
   };
 
-  const locked = busy !== null || pending;
+  const locked = busy !== null || pending || uploading;
 
   return (
-    <div style={{ border: '1px solid #eee', borderRadius: 8, background: '#fff', padding: 18 }}>
+    // Wider than the page column (to the window's edge, max 1760 px): the form and the preview sit side by side.
+    <div style={{ border: '1px solid #eee', borderRadius: 8, background: '#fff', padding: 18, marginInline: 'min(0px, calc(50% - min(880px, 48vw)))' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <span style={{ fontSize: 12, fontWeight: 800, color: '#888' }}>NEW STORY</span>
         <span style={{ flex: 1 }} />
       </div>
 
-      <div style={{ marginBottom: 14 }}>
-        <label style={label}>Headline</label>
-        <input style={field} value={form.headline} onChange={(e) => set('headline', e.target.value)} placeholder="The story headline" />
-      </div>
-
-      <div style={{ marginBottom: 14 }}>
-        <label style={label}>Strap</label>
-        <input style={field} value={form.dek} onChange={(e) => set('dek', e.target.value)} placeholder="Optional one-line summary under the headline" />
-      </div>
-
-      <div style={{ marginBottom: 14 }}>
-        <label style={label}>Authors</label>
-        <input style={field} value={form.authors} onChange={(e) => set('authors', e.target.value)}
-          placeholder="Democracy News Live Desk" />
-      </div>
-
-      <div style={{ marginBottom: 14 }}>
-        <label style={label}>Body</label>
-        <textarea
-          style={{ ...field, minHeight: 200, resize: 'vertical', lineHeight: 1.5 }}
-          value={form.body}
-          onChange={(e) => set('body', e.target.value)}
-          placeholder={'Leave an empty line between paragraphs. A section heading goes on its own line: ## What happens next'}
-        />
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 14 }}>
-        <div>
-          <label style={label}>Topic</label>
-          <select style={field} value={form.topic} onChange={(e) => set('topic', e.target.value)}>
-            {MANUAL_TOPICS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label style={label}>Country</label>
-          <input
-            style={field}
-            value={form.country}
-            onChange={(e) => set('country', e.target.value.toUpperCase().slice(0, 2))}
-            placeholder="US"
-            maxLength={2}
-          />
-        </div>
-        <div>
-          <label style={label}>Importance (0-100)</label>
-          <input style={field} type="number" min={0} max={100} value={form.importance} onChange={(e) => set('importance', e.target.value)} />
-        </div>
-      </div>
-
       <div style={{ marginBottom: 16 }}>
-        <label style={label}>Image</label>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input style={field} value={form.image_url} onChange={(e) => set('image_url', e.target.value)} placeholder="https://…" />
-        </div>
-        {form.image_url && /^https?:\/\//.test(form.image_url) && (
-          // eslint-disable-next-line @next/next/no-img-element -- editor preview of an arbitrary URL
-          <img src={form.image_url} alt="" style={{ marginTop: 8, width: 240, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 6, border: '1px solid #eee' }} />
-        )}
+        <StoryEditor fields={form} set={set} onUploading={setUploading} previewHeight="min(860px, calc(100vh - 40px))" />
       </div>
 
       {err && <p style={{ color: '#a8141a', fontSize: 12.5, marginBottom: 12 }}>{err}</p>}

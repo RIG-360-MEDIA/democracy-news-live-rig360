@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
@@ -45,12 +45,13 @@ function renderParagraph(raw: string): ReactNode[] {
 // tweet anchoring — the box-side selector counts sections the same way, so the two
 // stay aligned even though bold/short-line headings are also styled as headings.
 type Block = { kind: 'heading'; text: string; md: boolean } | { kind: 'para'; text: string };
-function toBlocks(paragraphs: string[]): Block[] {
+function toBlocks(paragraphs: string[], markedOnly = false): Block[] {
   const out: Block[] = [];
   paragraphs.forEach((p) => {
     if (isRule(p)) return;
-    const head = asHeading(p);
-    out.push(head ? { kind: 'heading', text: head, md: /^#{1,6}\s+/.test(p.trim()) } : { kind: 'para', text: p });
+    const md = /^#{1,6}\s+/.test(p.trim());
+    const head = md || !markedOnly ? asHeading(p) : null;
+    out.push(head ? { kind: 'heading', text: head, md } : { kind: 'para', text: p });
   });
   return out;
 }
@@ -292,11 +293,14 @@ function LensBody({ lens, onReset }: { lens: LensView; onReset: () => void }) {
   );
 }
 
-export function StoryRead({ story, video }: { story: StoryDetail; video?: Video | null }) {
+/** The optional parts of a story page, and what the Studio preview draws in the place of a missing one. */
+export type StorySlot = 'hero' | 'image1' | 'quote' | 'image2';
+
+export function StoryRead({ story, video, empty }: { story: StoryDetail; video?: Video | null; empty?: Record<StorySlot, ReactNode> }) {
   const lenses = story.lenses ?? [];
   const [activeLens, setActiveLens] = useState<string | null>(null);
   const current = activeLens ? lenses.find((l) => l.key === activeLens) ?? null : null;
-  const blocks = toBlocks(story.paragraphs);
+  const blocks = toBlocks(story.paragraphs, story.markedHeadingsOnly);
 
   // Related tweets are anchored to a `##` heading ordinal; render each after its section's
   // content (i.e. just before the next markdown heading, or at the article's end).
@@ -307,6 +311,14 @@ export function StoryRead({ story, video }: { story: StoryDetail; video?: Video 
 
   // Right column = the article, with media woven in prominently and EARLY (visible without deep scroll).
   const nodes: ReactNode[] = [];
+  // Keyed by URL: a picture that failed to load hides itself, and must come back when the editor fixes the link.
+  const figure = (i: 0 | 1): ReactNode => {
+    const img = story.images[i];
+    return img ? <Figure key={`fig${i}-${img.url}`} img={img} /> : <Fragment key={`fig${i}`}>{empty?.[i ? 'image2' : 'image1']}</Fragment>;
+  };
+  const image1 = figure(0);
+  const image2 = figure(1);
+  const quote = story.pullQuote ? <PullQuote key="pq" text={story.pullQuote} /> : <Fragment key="pq">{empty?.quote}</Fragment>;
   let paraSeen = 0;
   let firstPara = true;
   let mdHeadings = 0; // sections closed so far (0 = the opening/lede)
@@ -339,10 +351,10 @@ export function StoryRead({ story, video }: { story: StoryDetail; video?: Video 
       </p>,
     );
     paraSeen += 1;
-    if (paraSeen === 1 && story.images[0]) nodes.push(<Figure key="fig0" img={story.images[0]} />);
-    if (paraSeen === 3 && story.pullQuote) nodes.push(<PullQuote key="pq" text={story.pullQuote} />);
+    if (paraSeen === 1) nodes.push(image1);
+    if (paraSeen === 3) nodes.push(quote);
     if (paraSeen === 5 && story.stats) nodes.push(<CoverageChart key="chart" data={story.coverage} sources={story.stats.sources} />);
-    if (paraSeen === 7 && story.images[1]) nodes.push(<Figure key="fig1" img={story.images[1]} />);
+    if (paraSeen === 7) nodes.push(image2);
   });
   // Flush the final section's tweets, then any anchored beyond the sections we saw.
   flushTweets(mdHeadings);
@@ -350,7 +362,8 @@ export function StoryRead({ story, video }: { story: StoryDetail; video?: Video 
 
   // Anything not yet placed (short article) drops to the end so nothing is lost.
   if (paraSeen < 5 && story.stats) nodes.push(<CoverageChart key="chart-end" data={story.coverage} sources={story.stats.sources} />);
-  if (paraSeen < 3 && story.pullQuote) nodes.push(<PullQuote key="pq-end" text={story.pullQuote} />);
+  if (paraSeen < 3) nodes.push(quote);
+  if (paraSeen < 7 && story.markedHeadingsOnly) nodes.push(image2);   // an editor's own picture is never dropped
 
   return (
     <div className="min-h-dvh" style={{ background: 'var(--rw-bg)', color: BODY }}>
@@ -392,8 +405,8 @@ export function StoryRead({ story, video }: { story: StoryDetail; video?: Video 
             </p>
           )}
           {story.audio && <AudioPlayer audio={story.audio} />}
-          {video ? <StoryVideo video={video} /> : story.image && (
-            <figure style={{ margin: '22px 0 0' }}>
+          {video ? <StoryVideo video={video} /> : !story.image ? empty?.hero : (
+            <figure key={story.image} style={{ margin: '22px 0 0' }}>
               <img src={story.image} alt={story.title} className="block w-full" style={{ aspectRatio: '16/9', objectFit: 'cover', borderRadius: 2 }}
                 onError={(e) => { (e.currentTarget.closest('figure') as HTMLElement).style.display = 'none'; }} />
             </figure>

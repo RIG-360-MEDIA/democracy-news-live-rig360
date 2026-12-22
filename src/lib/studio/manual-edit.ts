@@ -25,6 +25,9 @@ export interface ManualStoryPatch {
   topic?: ManualTopic;
   country?: string | null;
   imageUrl?: string | null;
+  imageUrl2?: string | null;
+  imageUrl3?: string | null;
+  pullQuote?: string | null;
   importance?: number;
 }
 
@@ -36,6 +39,9 @@ interface Row {
   topic: string;
   country: string | null;
   image_url: string | null;
+  image_url_2: string | null;
+  image_url_3: string | null;
+  pull_quote: string | null;
   importance: string | number;
   status: string;
 }
@@ -60,6 +66,9 @@ function snapshot(r: Row): Snapshot {
     topic: r.topic,
     country: r.country,
     imageUrl: r.image_url,
+    imageUrl2: r.image_url_2,
+    imageUrl3: r.image_url_3,
+    pullQuote: r.pull_quote,
     importance: Number(r.importance),
     status: r.status,
   };
@@ -74,6 +83,9 @@ function merge(r: Row, patch: ManualStoryPatch, status: string): Row {
     topic: patch.topic ?? r.topic,
     country: patch.country !== undefined ? patch.country : r.country,
     image_url: patch.imageUrl !== undefined ? patch.imageUrl : r.image_url,
+    image_url_2: patch.imageUrl2 !== undefined ? patch.imageUrl2 : r.image_url_2,
+    image_url_3: patch.imageUrl3 !== undefined ? patch.imageUrl3 : r.image_url_3,
+    pull_quote: patch.pullQuote !== undefined ? patch.pullQuote : r.pull_quote,
     importance: patch.importance ?? Number(r.importance),
     status,
   };
@@ -101,7 +113,7 @@ export async function changeManualStory(
 ): Promise<{ id: string; status: string; action: string }> {
   return sql.begin(async (tx) => {
     const rows = (await tx`
-      SELECT id::text AS id, headline, dek, body, topic, country, image_url, importance, status
+      SELECT id::text AS id, headline, dek, body, topic, country, image_url, image_url_2, image_url_3, pull_quote, importance, status
       FROM rigwire.manual_stories WHERE id = ${id} FOR UPDATE
     `) as unknown as Row[];
     const before = rows[0];
@@ -118,7 +130,8 @@ export async function changeManualStory(
     await tx`
       UPDATE rigwire.manual_stories
       SET headline = ${after.headline}, dek = ${after.dek}, body = ${after.body}, topic = ${after.topic},
-          country = ${after.country}, image_url = ${after.image_url}, importance = ${Number(after.importance)},
+          country = ${after.country}, image_url = ${after.image_url}, image_url_2 = ${after.image_url_2},
+          image_url_3 = ${after.image_url_3}, pull_quote = ${after.pull_quote}, importance = ${Number(after.importance)},
           status = ${after.status}, updated_at = now(),
           -- a draft goes live NOW: the feed's freshness is created_at, so a draft written days ago must not
           -- surface as days-old news (ponytail: reuses created_at; add published_at if the draft date matters)

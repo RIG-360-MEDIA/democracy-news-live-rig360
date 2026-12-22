@@ -68,6 +68,9 @@ export interface ManualStory {
   topic: string;
   country: string | null;
   imageUrl: string | null;
+  imageUrl2: string | null; // optional extras (migration 012)
+  imageUrl3: string | null;
+  pullQuote: string | null;
   status: string;
   importance: number;
   editorId: string;
