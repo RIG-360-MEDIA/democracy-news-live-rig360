@@ -12,6 +12,7 @@ import { mergeEditorialOverride } from '@/lib/worldwide/override-merge';
 import { manualStoryDetail } from '@/lib/studio/manual-feed';
 
 import { countryName } from './country';
+import { toParagraphs } from './paragraphs';
 import { cleanDeck } from '@/lib/brand';
 
 export interface StoryImage {
@@ -146,6 +147,7 @@ export interface StoryDetail {
   stats: { articles: number; sources: number } | null; // real cluster coverage stats
   coverage: CoveragePoint[]; // real articles-per-day series for the coverage chart
   paragraphs: string[]; // body split into paragraphs
+  markedHeadingsOnly?: boolean; // manual stories: only "## " lines are headings, no guessing from short lines
   tweets: TweetEmbed[]; // related tweets to weave between sub-sections (box-selected)
   lenses?: LensView[]; // perspective retellings ("see this from another side"); absent for manual stories
   audio?: StoryAudio | null; // two-host audio explainer, present only once rendered
@@ -154,19 +156,6 @@ export interface StoryDetail {
 }
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Split a markdown body into render blocks. The generator writes headings with a SINGLE trailing
- * newline (`## Heading\nText…`), so a plain `\n{2,}` split glues the heading onto the next paragraph
- * and it never renders as an <h2>. Force every heading line into its own block first.
- */
-export function toParagraphs(body: string): string[] {
-  return body
-    .replace(/(^|\n)(#{1,6}\s+[^\n]+)/g, '\n\n$2\n\n')
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
 
 /**
  * A curated set of supporting images for a story. Member articles carry image thumbnails; a big story

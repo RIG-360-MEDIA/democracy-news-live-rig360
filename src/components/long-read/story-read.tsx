@@ -45,12 +45,13 @@ function renderParagraph(raw: string): ReactNode[] {
 // tweet anchoring — the box-side selector counts sections the same way, so the two
 // stay aligned even though bold/short-line headings are also styled as headings.
 type Block = { kind: 'heading'; text: string; md: boolean } | { kind: 'para'; text: string };
-function toBlocks(paragraphs: string[]): Block[] {
+function toBlocks(paragraphs: string[], markedOnly = false): Block[] {
   const out: Block[] = [];
   paragraphs.forEach((p) => {
     if (isRule(p)) return;
-    const head = asHeading(p);
-    out.push(head ? { kind: 'heading', text: head, md: /^#{1,6}\s+/.test(p.trim()) } : { kind: 'para', text: p });
+    const md = /^#{1,6}\s+/.test(p.trim());
+    const head = md || !markedOnly ? asHeading(p) : null;
+    out.push(head ? { kind: 'heading', text: head, md } : { kind: 'para', text: p });
   });
   return out;
 }
@@ -296,7 +297,7 @@ export function StoryRead({ story, video }: { story: StoryDetail; video?: Video 
   const lenses = story.lenses ?? [];
   const [activeLens, setActiveLens] = useState<string | null>(null);
   const current = activeLens ? lenses.find((l) => l.key === activeLens) ?? null : null;
-  const blocks = toBlocks(story.paragraphs);
+  const blocks = toBlocks(story.paragraphs, story.markedHeadingsOnly);
 
   // Related tweets are anchored to a `##` heading ordinal; render each after its section's
   // content (i.e. just before the next markdown heading, or at the article's end).
