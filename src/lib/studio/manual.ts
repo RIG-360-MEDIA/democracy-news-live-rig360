@@ -29,6 +29,9 @@ export interface ManualStoryInput {
   topic: ManualTopic;
   country: string | null;
   imageUrl: string | null;
+  imageUrl2: string | null;
+  imageUrl3: string | null;
+  pullQuote: string | null;
   importance: number;
 }
 
@@ -40,6 +43,9 @@ interface ManualStoryRow {
   topic: string;
   country: string | null;
   image_url: string | null;
+  image_url_2: string | null;
+  image_url_3: string | null;
+  pull_quote: string | null;
   status: string;
   importance: string | number;
   editor_id: string;
@@ -56,6 +62,9 @@ function toManualStory(r: ManualStoryRow): ManualStory {
     topic: r.topic,
     country: r.country,
     imageUrl: r.image_url,
+    imageUrl2: r.image_url_2,
+    imageUrl3: r.image_url_3,
+    pullQuote: r.pull_quote,
     status: r.status,
     importance: Number(r.importance),
     editorId: r.editor_id,
@@ -88,9 +97,9 @@ export async function createManualStory(
   return sql.begin(async (tx) => {
     const rows = (await tx`
       INSERT INTO rigwire.manual_stories
-        (headline, dek, body, topic, country, image_url, importance, editor_id, status)
+        (headline, dek, body, topic, country, image_url, image_url_2, image_url_3, pull_quote, importance, editor_id, status)
       VALUES (${fields.headline}, ${fields.dek}, ${fields.body}, ${fields.topic},
-              ${fields.country}, ${fields.imageUrl}, ${fields.importance}, ${editorId},
+              ${fields.country}, ${fields.imageUrl}, ${fields.imageUrl2}, ${fields.imageUrl3}, ${fields.pullQuote}, ${fields.importance}, ${editorId},
               -- Set explicitly, not left to the column default: manualStoryCards (manual-feed.ts)
               -- only surfaces rows matching status LIKE 'PUBLISHABLE%', so a changed default would
               -- silently make every new manual story invisible.
@@ -113,7 +122,7 @@ export async function createManualStory(
 /** Most recently authored manual stories (live and unpublished), newest first. */
 export async function listManualStories(limit = 30): Promise<ManualStory[]> {
   const rows = (await sql`
-    SELECT id, headline, dek, body, topic, country, image_url, status,
+    SELECT id, headline, dek, body, topic, country, image_url, image_url_2, image_url_3, pull_quote, status,
            importance, editor_id, created_at, updated_at
     FROM rigwire.manual_stories
     WHERE status <> 'DELETED' -- soft-deleted rows are kept for the record, not listed (F9)

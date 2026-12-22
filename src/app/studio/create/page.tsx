@@ -69,6 +69,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
             topic={s.topic}
             country={s.country}
             imageUrl={s.imageUrl}
+            imageUrl2={s.imageUrl2}
+            imageUrl3={s.imageUrl3}
+            pullQuote={s.pullQuote}
             importance={s.importance}
             status={s.status}
             canDelete={editor.isAdmin}
@@ -95,7 +98,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
       <ManualDraftsList
         openId={openDraft}
         drafts={drafts.map((d) => ({ id: d.id, headline: d.headline, dek: d.dek ?? '', authors: authorsOf.get(d.id) ?? '', body: d.body,
-                                     topic: d.topic, country: d.country ?? '', imageUrl: d.imageUrl ?? '', importance: d.importance,
+                                     topic: d.topic, country: d.country ?? '', imageUrl: d.imageUrl ?? '',
+                                     imageUrl2: d.imageUrl2 ?? '', imageUrl3: d.imageUrl3 ?? '', pullQuote: d.pullQuote ?? '', importance: d.importance,
                                      updatedAt: d.updatedAt }))}
       />
 

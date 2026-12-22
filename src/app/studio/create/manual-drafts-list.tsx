@@ -18,6 +18,9 @@ export interface DraftRow {
   topic: string;
   country: string;
   imageUrl: string;
+  imageUrl2: string;
+  imageUrl3: string;
+  pullQuote: string;
   importance: number;
   updatedAt: string;
 }
@@ -96,7 +99,8 @@ export default function ManualDraftsList({ drafts, openId }: { drafts: DraftRow[
           live={false}
           draft
           initial={{ headline: current.headline, dek: current.dek, authors: current.authors, body: current.body, topic: current.topic,
-                     country: current.country, image_url: current.imageUrl, importance: String(current.importance) }}
+                     country: current.country, image_url: current.imageUrl,
+                     image_url_2: current.imageUrl2, image_url_3: current.imageUrl3, pull_quote: current.pullQuote, importance: String(current.importance) }}
           onClose={() => close(false)}
           onSaved={() => close(true)}
         />

@@ -1,6 +1,6 @@
 // Editorial CMS — change a manual story (F9).
 //   PATCH  (editor) — edit fields and/or unpublish / republish  { headline?, dek?, body?, topic?,
-//                     country?, image_url?, importance?, status?: 'PUBLISHABLE' | 'UNPUBLISHED' }
+//                     country?, image_url?, image_url_2?, image_url_3?, pull_quote?, importance?, status?: 'PUBLISHABLE' | 'UNPUBLISHED' }
 //   DELETE (admin)  — soft delete: status DELETED, row kept, hidden everywhere
 // Each write is audited in the same transaction (manual-edit.ts).
 import { revalidateTag } from 'next/cache';
@@ -53,10 +53,13 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const parsed = manualPatchSchema.safeParse(raw);
   if (!parsed.success) return fail('400', parsed.error.issues[0]?.message ?? 'Invalid input', 400);
 
-  const { status, image_url, authors, ...fields } = parsed.data;
+  const { status, image_url, image_url_2, image_url_3, pull_quote, authors, ...fields } = parsed.data;
   const patch: ManualStoryPatch = {
     ...fields,
     ...(image_url !== undefined ? { imageUrl: image_url } : {}),
+    ...(image_url_2 !== undefined ? { imageUrl2: image_url_2 } : {}),
+    ...(image_url_3 !== undefined ? { imageUrl3: image_url_3 } : {}),
+    ...(pull_quote !== undefined ? { pullQuote: pull_quote } : {}),
   };
   if (authors !== undefined) {                     // the byline lives in rigwire.story_authors (audited there)
     try {

@@ -142,7 +142,7 @@ export interface StoryDetail {
   deck: string | null;
   image: string | null; // hero image shown to the reader (sourced licensed photo when present, else member photo)
   heroImage: HeroImage | null; // set when the hero is a sourced Commons photo (drives the credit caption)
-  images: StoryImage[]; // curated supporting images from member articles (deduped, ≤3, hero excluded)
+  images: (StoryImage | null)[]; // curated supporting images from member articles (deduped, ≤3, hero excluded)
   pullQuote: string | null; // a strong sentence lifted verbatim from the body (real, not generated)
   stats: { articles: number; sources: number } | null; // real cluster coverage stats
   coverage: CoveragePoint[]; // real articles-per-day series for the coverage chart

@@ -7,16 +7,41 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { StoryRead } from '@/components/long-read/story-read';
+import { StoryRead, type StorySlot } from '@/components/long-read/story-read';
 import { cleanAuthors } from '@/lib/studio/authors-text';
 import { toManualDetail } from '@/lib/studio/manual-view';
 
 import type { StoryFields } from './story-editor';
 
+export type ExtraField = 'image_url' | 'image_url_2' | 'image_url_3' | 'pull_quote';
+
 const WIDTHS = { Desktop: 1200, Phone: 390 } as const;
 type Device = keyof typeof WIDTHS;
 
-export default function StoryPreview({ fields }: { fields: StoryFields }) {
+const link = (v: string): string | null => (/^https?:\/\/\S+$/i.test(v.trim()) ? v.trim() : null);
+
+/** A dashed box where an optional part would go. Only ever drawn here: the site passes no `empty` parts. */
+function EmptySlot({ field, title }: { field: ExtraField; title: string }) {
+  const quote = field === 'pull_quote';
+  return (
+    <button type="button" data-slot={field}
+      style={{ display: 'grid', placeContent: 'center', gap: 4, width: '100%', margin: field === 'image_url' ? '22px 0 0' : '6px 0 26px', padding: 18,
+               aspectRatio: quote ? undefined : '16/9', border: '2px dashed #c9c4b8', borderRadius: 6, background: '#faf8f4', color: '#6b675e',
+               fontFamily: 'var(--font-jakarta), sans-serif', fontSize: 21, textAlign: 'center', cursor: 'pointer' }}>
+      <b>+ {title}</b>
+      <span style={{ fontSize: 16 }}>Optional. Readers never see this box.</span>
+    </button>
+  );
+}
+
+const EMPTY_SLOTS: Record<StorySlot, React.ReactNode> = {
+  hero: <EmptySlot field="image_url" title="Add image 1 (thumbnail)" />,
+  image1: <EmptySlot field="image_url_2" title="Add image 2" />,
+  quote: <EmptySlot field="pull_quote" title="Add a quote" />,
+  image2: <EmptySlot field="image_url_3" title="Add image 3" />,
+};
+
+export default function StoryPreview({ fields, onAdd }: { fields: StoryFields; onAdd: (field: ExtraField) => void }) {
   const f = useDeferredValue(fields);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -37,7 +62,10 @@ export default function StoryPreview({ fields }: { fields: StoryFields }) {
       body: f.body.trim() ? f.body : 'The story appears here as you write.',
       topic: f.topic,
       country: f.country || null,
-      image_url: /^https?:\/\/\S+$/i.test(f.image_url.trim()) ? f.image_url.trim() : null,
+      image_url: link(f.image_url),
+      image_url_2: link(f.image_url_2),
+      image_url_3: link(f.image_url_3),
+      pull_quote: f.pull_quote.trim() || null,
       created_at: new Date(),
     }),
     authors: cleanAuthors(f.authors) || null,
@@ -54,6 +82,14 @@ export default function StoryPreview({ fields }: { fields: StoryFields }) {
     own.textContent = '[aria-label="Reading tip"]{display:none!important}';      // the first-visit tip is not part of the story
     doc.head.appendChild(own);
     setMount(doc.body);
+  }
+
+  /** The page's own links and buttons do nothing in the preview; only the empty slots react. */
+  function onPreviewClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const slot = (e.target as Element).closest?.('[data-slot]');
+    if (slot) onAdd(slot.getAttribute('data-slot') as ExtraField);
   }
 
   const width = WIDTHS[device];
@@ -74,12 +110,12 @@ export default function StoryPreview({ fields }: { fields: StoryFields }) {
       </div>
       <div ref={box} style={{ flex: 1, minHeight: 0, overflow: 'hidden', border: '1px solid #ddd', borderRadius: 8, background: '#fff' }}>
         {size.w > 0 && (
-          <iframe title="Story preview" srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
+          <iframe title="Story preview" tabIndex={-1} srcDoc="<!doctype html><html lang='en'><head></head><body></body></html>"
             onLoad={(e) => init(e.currentTarget)}
             style={{ display: 'block', border: 0, width, height: size.h / scale, transform: `scale(${scale})`, transformOrigin: '0 0',
                      marginLeft: (size.w - width * scale) / 2 }} />
         )}
-        {mount && createPortal(<div inert><StoryRead story={story} /></div>, mount)}
+        {mount && createPortal(<div onClickCapture={onPreviewClick}><StoryRead story={story} empty={EMPTY_SLOTS} /></div>, mount)}
       </div>
     </section>
   );

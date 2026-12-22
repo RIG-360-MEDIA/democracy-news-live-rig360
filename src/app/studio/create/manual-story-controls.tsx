@@ -20,6 +20,9 @@ interface ManualStoryControlsProps {
   topic: string;
   country: string | null;
   imageUrl: string | null;
+  imageUrl2: string | null;
+  imageUrl3: string | null;
+  pullQuote: string | null;
   importance: number;
   status: string;
   canDelete: boolean;
@@ -66,6 +69,9 @@ export default function ManualStoryControls({
   topic,
   country,
   imageUrl,
+  imageUrl2,
+  imageUrl3,
+  pullQuote,
   importance,
   status,
   canDelete,
@@ -122,6 +128,7 @@ export default function ManualStoryControls({
           id={id}
           live={live}
           initial={{ headline, dek: dek ?? '', authors, body, topic, country: country ?? '', image_url: imageUrl ?? '',
+                     image_url_2: imageUrl2 ?? '', image_url_3: imageUrl3 ?? '', pull_quote: pullQuote ?? '',
                      importance: String(importance) }}
           onClose={() => setEditing(false)}
           onSaved={() => {

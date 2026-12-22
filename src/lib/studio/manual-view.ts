@@ -13,6 +13,9 @@ export interface ManualStoryFields {
   topic: string | null;
   country: string | null;
   image_url: string | null;
+  image_url_2: string | null;
+  image_url_3: string | null;
+  pull_quote: string | null;
   created_at: string | Date;
 }
 
@@ -30,8 +33,8 @@ export function toManualDetail(id: string, r: ManualStoryFields): StoryDetail {
     deck: withoutPromptLeak(r.dek),
     image: r.image_url,
     heroImage: null, // editor-authored manual stories use their own uploaded image
-    images: [], // manual stories have no member set — just the hero
-    pullQuote: null,
+    images: [r.image_url_2, r.image_url_3].map((url) => (url ? { url, source: null } : null)), // slot order kept: image 3 alone stays third
+    pullQuote: r.pull_quote,
     stats: null,
     coverage: [],
     paragraphs: paragraphs.length > 0 ? paragraphs : [r.body.trim()],

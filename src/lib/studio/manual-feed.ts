@@ -56,7 +56,7 @@ export async function manualStoryCards(): Promise<StoryCard[]> {
 /** Resolve a manual story into the reader's StoryDetail (fallback when no generated row exists). */
 export async function manualStoryDetail(id: string): Promise<StoryDetail | null> {
   const rows = (await sql`
-    SELECT headline, dek, body, topic, country, image_url, created_at
+    SELECT headline, dek, body, topic, country, image_url, image_url_2, image_url_3, pull_quote, created_at
     FROM rigwire.manual_stories
     WHERE id = ${id} AND status LIKE 'PUBLISHABLE%'
     LIMIT 1

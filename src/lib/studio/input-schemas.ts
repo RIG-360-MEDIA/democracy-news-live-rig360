@@ -15,6 +15,7 @@ export const INPUT_LIMITS = {
   tags: 50,
   tag: 80,
   url: 2_048,
+  quote: 400,
   reason: 500,
   country: 64,
   maxPinRank: MAX_REORDER, // a pin forces a Top Stories slot (F10) — ranks beyond it can't be shown
@@ -91,6 +92,9 @@ export const createSchema = z.object({
   authors: z.string().max(220).nullish().transform((v) => v ?? ''),   // byline; '' = house byline
   country: optionalText(INPUT_LIMITS.country),
   image_url: imageUrl.nullish().transform((v) => (v ? v : null)),
+  image_url_2: imageUrl.nullish().transform((v) => (v ? v : null)),
+  image_url_3: imageUrl.nullish().transform((v) => (v ? v : null)),
+  pull_quote: optionalText(INPUT_LIMITS.quote),
   // Unknown topics fall back to OTHER (historic behaviour; the form only offers valid ones).
   topic: z
     .unknown()
@@ -114,6 +118,9 @@ export const createDraftSchema = createSchema.extend({
   draft: z.literal(true),
 });
 
+/** Absent = leave as is; '' or null = clear. */
+const clearableImage = imageUrl.nullable().transform((v) => (v ? v : null)).optional();
+
 /** PATCH /api/studio/manual/[id] (F9): any subset of the editable fields and/or a publish-state flip.
  *  Deleting is NOT possible here — it is the admin-only DELETE. Unknown keys are rejected. */
 export const manualPatchSchema = z
@@ -123,10 +130,10 @@ export const manualPatchSchema = z
     dek: optionalText(INPUT_LIMITS.dek).optional(),
     authors: z.string().max(220).optional(),
     country: optionalText(INPUT_LIMITS.country).optional(),
-    image_url: imageUrl
-      .nullable()
-      .transform((v) => (v ? v : null))
-      .optional(),
+    image_url: clearableImage,
+    image_url_2: clearableImage,
+    image_url_3: clearableImage,
+    pull_quote: optionalText(INPUT_LIMITS.quote).optional(),
     topic: z.enum(MANUAL_TOPICS).optional(),
     importance: z.number().min(0).max(INPUT_LIMITS.maxImportance).optional(),
     status: z.enum(['PUBLISHABLE', 'UNPUBLISHED']).optional(),   // a DRAFT is published with PUBLISHABLE

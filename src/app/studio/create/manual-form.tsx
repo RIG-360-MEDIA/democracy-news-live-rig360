@@ -19,6 +19,9 @@ const EMPTY: StoryFields = {
   topic: 'OTHER',
   country: '',
   image_url: '',
+  image_url_2: '',
+  image_url_3: '',
+  pull_quote: '',
   importance: '40',
 };
 
@@ -78,6 +81,9 @@ export default function ManualForm() {
       topic: form.topic,
       country: form.country,
       image_url: form.image_url,
+      image_url_2: form.image_url_2,
+      image_url_3: form.image_url_3,
+      pull_quote: form.pull_quote,
       importance: Number(form.importance),
     };
   }
